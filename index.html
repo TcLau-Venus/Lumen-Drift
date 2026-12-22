@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="Lumen Drift: draw constellations through the stars and capture drones.">
+  <title>Lumen Drift</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2307111f'/%3E%3Cpath d='M52 32 17 12l9 20-9 20z' fill='%2375e8ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <noscript><p class="noscript" data-i18n="app.noscript">Lumen Drift needs JavaScript to run.</p></noscript>
+  <main id="app">
+    <canvas id="game" data-i18n-aria="hud.playField"></canvas>
+
+    <section id="hud" class="hud hidden" aria-label="Run status" data-i18n-aria="hud.runStatus">
+      <div><span data-icon="hull" class="ic" data-i18n-aria="hud.hull"></span><strong id="hullText">100%</strong></div>
+      <div><span data-icon="star" class="ic"></span><strong id="scoreText">0</strong></div>
+      <div><span data-icon="clock" class="ic"></span><strong id="objText">--</strong></div>
+      <button id="pauseBtn" class="icon-button" type="button" aria-label="Pause" data-i18n-aria="hud.pause" data-icon="pause"></button>
+    </section>
+
+    <section id="runInfo" class="run-info hidden" aria-label="Run details" data-i18n-aria="hud.runDetails">
+      <div class="stage-line"><span id="modeText" data-i18n="hud.sector">Sector</span><strong id="levelText">Lv.1</strong></div>
+      <div class="goal-bar" aria-hidden="true"><span id="goalFill"></span></div>
+      <div class="meter" aria-hidden="true"><span id="xpBar"></span></div>
+      <div class="meter power" data-i18n-aria="hud.starPower"><span id="powerFill"></span></div>
+      <div class="meters">
+        <div><span data-icon="dash" class="ic"></span><strong id="dashText" data-i18n="hud.ready">Ready</strong></div>
+        <div><span data-icon="sparkle" class="ic"></span><strong id="comboText">--</strong></div>
+        <div><span data-icon="loop" class="ic"></span><strong id="loopText" data-i18n="hud.draw">Draw</strong></div>
+        <div><span data-icon="clock" class="ic"></span><strong id="timeText">--</strong></div>
+      </div>
+    </section>
+
+    <div id="hint" class="hint hidden" role="status"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <button id="dashBtn" class="dash-btn hidden" type="button" data-i18n-aria="hud.dashAria" data-icon="dash"></button>
+    <button id="castBtn" class="cast-btn hidden" type="button" data-i18n-aria="hud.cast" data-icon="star"></button>
+    <div id="slots" class="slots hidden" data-i18n-aria="hud.slots"></div>
+    <div id="countdown" class="countdown hidden" aria-live="assertive"></div>
+    <div id="intro" class="intro hidden" aria-hidden="true"></div>
+    <div id="tutor" class="tutor hidden" aria-live="polite"></div>
+    <div id="outro" class="outro hidden" aria-live="polite"></div>
+
+    <nav id="nav" class="navbar hidden" aria-label="Main"></nav>
+    <section id="screen" class="screen" aria-live="polite"></section>
+  </main>
+  <script src="js/i18n.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/constellations.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
