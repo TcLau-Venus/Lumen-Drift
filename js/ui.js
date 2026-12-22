@@ -143,7 +143,7 @@
   // ---------- helpers for the menus ----------
 
   function showScreen(html, cls = "") {
-    screenEl.innerHTML = `<div class="panel ${cls}">${html}</div>`;
+    screenEl.innerHTML = `<div class="panel ${cls}"><div class="panel-in">${html}</div></div>`;
     screenEl.classList.remove("hidden");
     syncNav();
   }
@@ -166,6 +166,7 @@
     { act: "settings", icon: "settings", label: "menu.settings" }
   ];
   App.navAct = "home";
+  App.achFilter = "all";
 
   function syncNav() {
     const on = App.state === "menu" && !screenEl.classList.contains("hidden");
@@ -484,7 +485,7 @@
       cards.push(`<button class="sector ${open ? "" : "locked"} ${i === nextIdx ? "current" : ""}" type="button" data-act="sector" data-index="${i}" ${open ? "" : "disabled"}>
         <span class="sector-num">${i}</span>
         ${open ? Art.stars(got, 18) : Art.icon("lock", 22)}
-        <span class="sector-goal">${open ? goalHtml(def) : ""}</span>
+        <span class="sector-goal">${open ? `${escapeHtml(objectiveText(def))}<em>${tx("intro.par", { n: def.par })}</em>` : ""}</span>
       </button>`);
     }
     const mod = abyssModForWeek(currentWeek());
@@ -579,7 +580,25 @@
     const seasonXp = p.season.key === week ? p.season.xp : 0;
     const seasonTier = p.season.key === week ? p.season.tier : 0;
     const pct = seasonTier >= CONTENT.seasonTiers ? 100 : (seasonXp % CONTENT.seasonXpPerTier) / CONTENT.seasonXpPerTier * 100;
-    const achv = ACHIEVEMENTS.map(a => {
+    const filter = App.achFilter || "all";
+    const gotCount = Object.keys(p.achievements).length;
+    const rows = [
+      ["loop", stats.runs, tx("logbook.runsPlayed"), tx("logbook.runsPlayedHint")],
+      ["clock", `${stats.sectorsCleared}/30`, tx("logbook.sectorsCleared"), tx("logbook.sectorsClearedHint")],
+      ["star", stats.perfect, tx("logbook.perfectRuns"), tx("logbook.perfectRunsHint")],
+      ["sparkle", stats.stardustTotal.toLocaleString(), tx("logbook.stardustEarned"), tx("logbook.stardustEarnedHint")],
+    ];
+    const statRows = rows.map(([icon, value, label, hint]) => `<div class="lb-row">
+        <span class="lb-ico">${Art.icon(icon, 20)}</span>
+        <div class="info"><strong>${label}</strong><small>${hint}</small></div>
+        <span class="lb-val">${value}</span>
+      </div>`).join("");
+    const tabs = [["all", tx("logbook.filterAll")], ["earned", tx("logbook.filterEarned")], ["locked", tx("logbook.filterLocked")]]
+      .map(([id, text]) => `<button class="${filter === id ? "primary" : "secondary"}" type="button" data-act="achFilter" data-id="${id}" ${filter === id ? "aria-pressed=\"true\"" : ""}>${text}</button>`).join("");
+    const achv = ACHIEVEMENTS.filter(a => {
+      const got = Boolean(p.achievements[a.id]);
+      return filter === "all" || (filter === "earned" ? got : !got);
+    }).map(a => {
       const got = Boolean(p.achievements[a.id]);
       return `<div class="ach ${got ? "got" : ""}">
         <span class="ach-ico">${got ? Art.icon("star", 24) : Art.icon("lock", 20)}</span>
@@ -589,19 +608,15 @@
     }).join("");
     showScreen(`
       <p class="eyebrow">${tx("logbook.title")}</p>
-      <div class="stats icon-stats">
-        <div>${Art.icon("loop", 22)}<strong>${stats.runs}</strong></div>
-        <div>${Art.icon("clock", 22)}<strong>${stats.sectorsCleared}/30</strong></div>
-        <div>${Art.stars(3, 22)}<strong>${stats.perfect}</strong></div>
-        <div>${Art.icon("sparkle", 22)}<strong>${stats.stardustTotal.toLocaleString()}</strong></div>
-      </div>
+      <div class="lb-rows">${statRows}</div>
       <div class="card season">
-        <span class="chip">${Art.icon("trail", 14)} ${seasonTier}/${CONTENT.seasonTiers}</span>
+        <p class="season-title">${Art.icon("trail", 16)} ${tx("logbook.seasonTitle", { tier: seasonTier, max: CONTENT.seasonTiers })}</p>
         <div class="bar"><span style="width:${pct}%"></span></div>
         <p class="season-label">${seasonTier >= CONTENT.seasonTiers ? tx("logbook.seasonDone") : tx("logbook.season", { tier: seasonTier, max: CONTENT.seasonTiers, xp: seasonXp % CONTENT.seasonXpPerTier, need: CONTENT.seasonXpPerTier })}</p>
         <div class="season-track">${Array.from({ length: CONTENT.seasonTiers }, (_, i) => `<i class="${i < seasonTier ? "on" : ""}"></i>`).join("")}</div>
       </div>
-      <h3>${tx("logbook.badges", { got: Object.keys(p.achievements).length, total: ACHIEVEMENTS.length })}</h3>
+      <h3>${tx("logbook.badges", { got: gotCount, total: ACHIEVEMENTS.length })}</h3>
+      <div class="lb-tabs">${tabs}</div>
       <div class="ach-list">${achv}</div>
       <div class="board-pair">
         <div><h3>${Art.icon("abyss", 16)} ${tx("logbook.abyss")}</h3>${boardHtml(p.boards.abyss, tx("board.empty"))}</div>
@@ -703,11 +718,23 @@
 
   function showPause() {
     App.state = "paused";
+    const run = App.run;
+    const def = App.def;
+    const title = App.kind === "sector" && def ? sectorLabel(def.index) : tx(`results.${App.kind}`);
+    const objective = App.kind === "sector" && def ? objectiveText(def) : "";
+    const hullPct = run ? Math.max(0, Math.ceil(run.hull / run.maxHull * 100)) : 0;
     showScreen(`
-      <div class="pause-row">
-        <button class="primary big round" type="button" data-act="resume" aria-label="${tx("pause.resume")}">${Art.icon("play", 34)}</button>
-        <button class="secondary big round" type="button" data-act="restart" aria-label="${tx("pause.restart")}">${Art.icon("dash", 30)}</button>
-        <button class="secondary big round" type="button" data-act="quit" aria-label="${tx("pause.quit")}">${Art.icon("map", 30)}</button>
+      <p class="eyebrow">${tx("pause.title")}</p>
+      <h2 class="zone-title">${escapeHtml(title)}</h2>
+      ${objective ? `<p class="note"><b>${tx("pause.objective")}</b> ${escapeHtml(objective)}</p>` : ""}
+      <dl class="res-rows">
+        <div><dt>${tx("pause.score")}</dt><dd>${run ? Math.floor(run.score).toLocaleString() : 0}</dd></div>
+        <div><dt>${tx("pause.hull")}</dt><dd>${hullPct}%</dd></div>
+      </dl>
+      <div class="pause-actions">
+        <button class="primary" type="button" data-act="resume">${Art.icon("play", 20)}<span><b>${tx("pause.resume")}</b><small>${tx("pause.resumeHint")}</small></span></button>
+        <button class="secondary" type="button" data-act="restart">${Art.icon("dash", 20)}<span><b>${tx("pause.restart")}</b><small>${tx("pause.restartHint")}</small></span></button>
+        <button class="secondary" type="button" data-act="quit">${Art.icon("map", 20)}<span><b>${tx("pause.quit")}</b><small>${tx("pause.quitHint")}</small></span></button>
       </div>
     `, "pause-panel");
   }
@@ -733,44 +760,57 @@
     const p = App.profile;
     const won = r.completed;
     const eyebrow = kind === "sector" ? sectorLabel(def.index) : kind === "daily" ? tx("results.daily") : tx("results.abyss");
-    const goalLine = kind === "sector"
-      ? `${Art.icon(KIND_ICON[def.kind], 22)}<b>${def.kind === "survive" ? `${def.target}s` : def.target}</b>${won ? Art.icon("check", 22) : Art.icon("gem", 22, "dim")}`
-      : "";
     const starLine = kind === "sector"
-      ? `<div class="results-stars">${Art.stars(got, 52)}</div>
+      ? `<div class="results-stars" aria-label="${tx("results.starRules")}">${Art.stars(got, 52)}</div>
          <p class="gain">${starGain > 0 ? `+${starGain} ${Art.icon("star", 16)}` : ""}</p>`
       : "";
-    const achLine = unlocked.length
-      ? `<div class="badges">${unlocked.map(a => `<div class="badge got" title="${escapeHtml(achLabel(a.id, "name"))}">${Art.icon("star", 26)}<small>${escapeHtml(achLabel(a.id, "name"))}</small></div>`).join("")}</div>`
-      : "";
     const seasonPct = newTier >= CONTENT.seasonTiers ? 100 : (res.seasonXp % CONTENT.seasonXpPerTier) / CONTENT.seasonXpPerTier * 100;
+    const seasonText = newTier >= CONTENT.seasonTiers
+      ? tx("logbook.seasonDone")
+      : tx("logbook.season", { tier: newTier, max: CONTENT.seasonTiers, xp: res.seasonXp % CONTENT.seasonXpPerTier, need: CONTENT.seasonXpPerTier });
+    const achNames = unlocked.map(a => escapeHtml(achLabel(a.id, "name"))).join(", ");
     const nextIdx = kind === "sector" ? def.index + 1 : null;
     const canNext = kind === "sector" && won && nextIdx <= CONTENT.sectorCount && sectorUnlocked(nextIdx, p);
+    const btn = (cls, act, data, icon, label) => `<button class="${cls}" type="button" data-act="${act}" ${data}>${Art.icon(icon, 20)}<span>${label}</span></button>`;
     const actions = kind === "sector"
-      ? `${canNext ? `<button class="primary round" type="button" data-act="sector" data-index="${nextIdx}" aria-label="${tx("results.next")}">${Art.icon("dash", 28)}</button>` : ""}
-         <button class="${canNext ? "secondary" : "primary"} round" type="button" data-act="sector" data-index="${def.index}" aria-label="${won ? tx("results.replay") : tx("results.retry")}">${Art.icon(won ? "loop" : "dash", 28)}</button>
-         <button class="secondary round" type="button" data-act="map" aria-label="${tx("results.starMap")}">${Art.icon("map", 28)}</button>`
-      : `<button class="primary round" type="button" data-act="${kind}" aria-label="${tx("results.again")}">${Art.icon("dash", 28)}</button>
-         <button class="secondary round" type="button" data-act="title" aria-label="${tx("results.menu")}">${Art.icon("map", 28)}</button>`;
+      ? `${canNext ? btn("primary", "sector", `data-index="${nextIdx}"`, "dash", tx("results.next")) : ""}
+         ${btn(canNext ? "secondary" : "primary", "sector", `data-index="${def.index}"`, won ? "loop" : "dash", won ? tx("results.replay") : tx("results.retry"))}
+         ${btn("secondary", "map", "", "map", tx("results.starMap"))}`
+      : `${btn("primary", kind, "", "dash", tx("results.again"))}
+         ${btn("secondary", "title", "", "map", tx("results.menu"))}`;
     const outcome = kind === "sector" ? (won ? tx("results.cleared") : tx("results.lost")) : tx("results.over");
+    const rules = kind === "sector" && def ? `
+      <section class="res-section">
+        <h3>${tx("results.starRules")}</h3>
+        <ol class="rules">
+          <li class="${got >= 1 ? "met" : ""}"><b>1★</b>${tx("results.rule1")}</li>
+          <li class="${got >= 2 ? "met" : ""}"><b>2★</b>${tx("results.rule2")}</li>
+          <li class="${got >= 3 ? "met" : ""}"><b>3★</b>${tx("results.rule3", { n: def.par })}</li>
+        </ol>
+      </section>` : "";
     showScreen(`
       <p class="sr-only">${outcome}</p>
       <p class="eyebrow">${escapeHtml(eyebrow)}</p>
-      ${kind === "sector" ? `<div class="goal">${goalLine}</div>` : ""}
+      <h2 class="zone-title">${outcome}</h2>
       ${starLine}
-      <div class="stats icon-stats">
-        <div>${Art.icon("star", 22)}<strong>${r.score.toLocaleString()}</strong></div>
-        <div>${Art.icon("gem", 22)}<strong>${r.cores}</strong></div>
-        <div>${Art.icon("loop", 22)}<strong>${r.captures}</strong></div>
-        <div>${Art.icon("sparkle", 22)}<strong>+${earned}</strong></div>
-      </div>
-      <div class="card season">
-        <span class="chip">${Art.icon("trail", 14)} ${newTier}/${CONTENT.seasonTiers}</span>
+      <section class="res-section">
+        <h3>${tx("results.summary")}</h3>
+        <dl class="res-rows">
+          <div><dt>${tx("results.score")}</dt><dd>${r.score.toLocaleString()}</dd><small>${tx("results.scoreHint")}</small></div>
+          <div><dt>${tx("results.cores")}</dt><dd>${r.cores}</dd><small>${tx("results.coresHint")}</small></div>
+          <div><dt>${tx("results.captures")}</dt><dd>${r.captures}</dd><small>${tx("results.capturesHint")}</small></div>
+          <div><dt>${tx("results.stardust")}</dt><dd>+${earned}</dd><small>${tx("results.stardustHint")}</small></div>
+        </dl>
+      </section>
+      ${rules}
+      <section class="res-section">
+        <h3>${tx("results.season")} · ${newTier}/${CONTENT.seasonTiers}</h3>
         <div class="bar"><span style="width:${seasonPct}%"></span></div>
-      </div>
-      ${rewards.length ? `<p class="gain">${rewards.map(rw => rw.type === "trail" ? Art.icon("trail", 16) : Art.icon("sparkle", 16)).join(" ")}</p>` : ""}
-      ${achLine}
-      <div class="button-row big-row">${actions}</div>
+        <p class="season-label">${seasonText}</p>
+        ${rewards.length ? `<p class="gain"><span>${tx("results.rewards")}</span> ${rewards.map(rw => rw.type === "trail" ? Art.icon("trail", 16) : Art.icon("sparkle", 16)).join(" ")}</p>` : ""}
+        ${unlocked.length ? `<p class="gain"><span>${tx("results.badges")}</span> ${achNames}</p>` : ""}
+      </section>
+      <div class="button-row big-row results-actions">${actions}</div>
     `, `results${kind === "sector" && def ? ` zone-${def.zone}` : ""}`);
     App.state = "results";
   }
@@ -875,6 +915,10 @@
       showHangar();
     },
     logbookBack: () => showStart(),
+    achFilter(d) {
+      App.achFilter = d.id;
+      showLogbook();
+    },
     resume: () => resume(),
     restart: () => {
       const { kind, def } = App;

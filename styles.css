@@ -945,9 +945,198 @@ button.card:disabled { opacity: .45; }
   .sector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cal-day .primary.tiny span { display: none; }
   .slots { bottom: 178px; }
-  .tutor { bottom: auto; top: 34%; }   /* the run bar is taller on phones, so the card moves up under the HUD */
+  .tutor { top: auto; bottom: 228px; }   /* above the run bar, clear of the chart slots */   /* the run bar is taller on phones, so the card moves up under the HUD */
 }
 @media (max-width: 380px) {
   .nav-item span { font-size: 8px; }
   .menu-grid, .menu-grid.three { grid-template-columns: 1fr; }
 }
+
+/* ---------- round 12: phone layout. Single columns, breathing room, nothing clipped ---------- */
+@media (max-width: 760px) {
+  .panel { padding: 16px 14px; overflow-x: hidden; }
+  .panel * { min-width: 0; }
+  .panel p { line-height: 1.5; }
+  .guide, .sector-grid, .mode-cards, .menu-grid, .menu-grid.three, .dash-grid { grid-template-columns: 1fr !important; }
+  .g-sec, .skill-row { width: 100%; }
+  .g-sec { padding: 16px 14px; gap: 12px; }
+  .g-pic .g-svg { width: 100%; max-width: 180px; height: auto; }
+  .enemy-row .cell { width: 96px; }
+  .skill-row { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+  .skill-row .fx-text, .skill-row .unlock { grid-column: 1 / -1; }
+  .card, .ship-card, .dash-card, .ach, .set-row, .skill-row, .sector, .mode-card {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card button, .ship-card button, .dash-card button, .skill-row button, .sector button, .mode-card button {
+    margin-top: 4px;
+    min-height: 44px;
+    align-self: stretch;
+  }
+  .button-row { gap: 10px; flex-wrap: wrap; }
+  .button-row button { min-height: 44px; }
+  .chip { padding: 6px 10px; }
+  .tabs { flex-wrap: wrap; gap: 8px; }
+  .tab { min-height: 40px; }
+  .panel h2, .zone-title { font-size: 20px; }
+  .menu-grid .big, .home-start .big { min-height: 76px; }
+  .ach { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+  .ach-list { gap: 10px; }
+  .cal-day { min-height: 58px; }
+  .skill-table h3, .guide-intro { margin-bottom: 8px; }
+}
+@media (max-width: 760px) {
+  .ship-grid, .relic-grid { grid-template-columns: 1fr !important; }
+  .trail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+/* ===================================================================
+   Visual system v3: angular sci-fi control panels.
+   Cut corners on panels, cards and buttons; ruled grid backdrop;
+   display face for headings and buttons; lime for the main action.
+   This block comes last so it overrides the earlier theme layers.
+   =================================================================== */
+:root {
+  --cut: 18px;
+  --cut-sm: 9px;
+  --cp-lime: #c6ff4a;
+  --cp-lime-2: #7fd11e;
+  --font-display: "Bahnschrift", "DIN Alternate", "DIN Condensed", "Arial Narrow", "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --chamfer: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  --chamfer-sm: polygon(var(--cut-sm) 0, calc(100% - var(--cut-sm)) 0, 100% var(--cut-sm), 100% calc(100% - var(--cut-sm)), calc(100% - var(--cut-sm)) 100%, var(--cut-sm) 100%, 0 calc(100% - var(--cut-sm)), 0 var(--cut-sm));
+}
+
+body, button, input, select { font-family: var(--font-body); }
+h1, h2, .wordmark, .zone-title, .primary, .secondary, .ghost, .nav-item span, .nav-brand b {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.eyebrow, .btn-tag, .rl-name, .rl-value, .cal-num, .cal-rec, .panel-status, .tab, .chip, .season-label, .data-list dd, .loadout-slot b {
+  font-family: var(--font-mono);
+}
+
+/* Backdrop: a ruled grid that fades toward the edges, under every screen and the HUD */
+#app { isolation: isolate; }
+#app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(117, 232, 255, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(117, 232, 255, .05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 35%, transparent 90%);
+          mask-image: radial-gradient(ellipse at 50% 40%, #000 35%, transparent 90%);
+}
+
+/* Panels: a cut-corner frame (outer layer = border, inner layer = fill) */
+.panel {
+  padding: 1px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(117, 232, 255, .8), rgba(117, 232, 255, .2) 45%, rgba(117, 232, 255, .6));
+  box-shadow: 0 0 46px rgba(117, 232, 255, .14);
+  clip-path: var(--chamfer);
+}
+.panel::before, .panel::after { display: none; }
+.panel-in {
+  padding: 20px 22px;
+  clip-path: var(--chamfer);
+  background-color: rgba(6, 18, 34, .97);
+  background-image: linear-gradient(rgba(117, 232, 255, .035) 1px, transparent 1px);
+  background-size: 100% 26px;
+}
+.panel .eyebrow { color: var(--za, var(--cp-cyan)); }
+.panel h2, .zone-title { color: #eafcff; }
+
+/* Cards and tiles: cut corners, the frame comes from the border */
+.dash-card, .card, .ship-card, .sector, .ach, .set-row, .skill-row, .cal-day, .g-sec, .loadout-slot, .menu-grid .big, .tutor-card, .slot {
+  clip-path: var(--chamfer-sm);
+  border-radius: 0;
+}
+.dash-card, .card, .ship-card, .sector, .g-sec {
+  background: linear-gradient(170deg, rgba(117, 232, 255, .09), rgba(4, 12, 24, .78));
+}
+
+/* Buttons: cut corners; primary is cyan, the main action is lime */
+.primary, .secondary, .ghost, .nav-item {
+  clip-path: var(--chamfer-sm);
+  border-radius: 0;
+}
+.primary { background: linear-gradient(180deg, #b3f5ff, #3fc6e6); color: #03131f; }
+.primary.lime, .home-start .big, .big.lime {
+  background: linear-gradient(180deg, var(--cp-lime), var(--cp-lime-2));
+  color: #0b1a03;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 22px rgba(198, 255, 74, .35);
+}
+.secondary { background: rgba(8, 24, 44, .8); }
+
+/* Navigation: chamfered tabs, a glowing rule under the bar */
+.navbar {
+  background: linear-gradient(180deg, rgba(6, 18, 34, .97), rgba(4, 12, 24, .92));
+  border-bottom: 0;
+  box-shadow: 0 1px 0 rgba(117, 232, 255, .4), 0 12px 30px rgba(0, 0, 0, .45);
+}
+.nav-item.active { background: linear-gradient(180deg, #b3f5ff, #3fc6e6); color: #03131f; }
+.nav-brand { color: #eafcff; }
+
+/* Logo and the home wordmark */
+.wordmark { color: #eafcff; text-shadow: 0 0 24px rgba(117, 232, 255, .35); letter-spacing: .04em; }
+
+/* Mobile: the same system, sized for thumbs */
+@media (max-width: 760px) {
+  :root { --cut: 14px; --cut-sm: 7px; }
+  .panel-in { padding: 16px 14px; }
+  .panel, #app.nav-on .panel { padding: 1px; }
+  .nav-item span { font-size: 8px; letter-spacing: 0; white-space: nowrap; }
+  .navbar { border-top: 0; box-shadow: 0 -1px 0 rgba(117, 232, 255, .4), 0 -10px 24px rgba(0, 0, 0, .45); }
+  .nav-item { clip-path: var(--chamfer-sm); }
+}
+
+/* Logbook v14: labelled rows, filter tabs */
+.lb-rows { display: grid; gap: 8px; margin: 10px 0 14px; }
+.lb-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; background: rgba(8, 20, 34, .55); border: 1px solid rgba(120, 220, 255, .18); }
+.lb-row .info { min-width: 0; }
+.lb-row .info strong { display: block; font-family: var(--font-display); letter-spacing: .04em; color: #e8f7ff; }
+.lb-row .info small { display: block; color: #8fb3c8; font-size: 13px; line-height: 1.4; }
+.lb-ico { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid rgba(120, 220, 255, .3); color: #8fe8ff; }
+.lb-val { font-family: var(--font-mono); font-size: 20px; color: #ffffff; font-variant-numeric: tabular-nums; }
+.season-title { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font-family: var(--font-display); letter-spacing: .06em; color: #e8f7ff; }
+.lb-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.lb-tabs button { min-height: 36px; padding: 6px 14px; }
+@media (max-width: 760px) {
+  .lb-row { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; padding: 8px 10px; }
+  .lb-ico { width: 30px; height: 30px; }
+  .lb-val { font-size: 17px; }
+  .lb-row .info small { font-size: 12px; }
+}
+.lb-row, .lb-row .info { text-align: left; }
+.lb-val { text-align: right; }
+
+/* Pause and results v14: labelled rows and labelled actions */
+.res-rows { display: grid; gap: 6px; margin: 14px auto; width: min(360px, 100%); padding: 0; }
+.res-rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 8px 12px; background: rgba(8, 20, 34, .55); border: 1px solid rgba(120, 220, 255, .18); }
+.res-rows dt { margin: 0; color: #8fb3c8; font-size: 14px; text-align: left; }
+.res-rows dd { margin: 0; font-family: var(--font-mono); font-size: 18px; color: #ffffff; font-variant-numeric: tabular-nums; }
+.pause-actions { display: grid; gap: 8px; width: min(440px, 100%); margin: 14px auto 0; }
+.pause-actions button { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 12px; text-align: left; min-height: 56px; padding: 10px 14px; }
+.pause-actions button > span { display: grid; gap: 2px; min-width: 0; }
+.pause-actions b { font-family: var(--font-display); letter-spacing: .06em; font-size: 16px; }
+.pause-actions small { font-size: 12px; font-weight: 400; opacity: .8; letter-spacing: 0; text-transform: none; line-height: 1.35; white-space: normal; }
+#app:has(.pause-panel) .slots { visibility: hidden; }
+
+/* Results v14: sectioned breakdown with star rules */
+.res-section { text-align: left; margin: 14px 0 0; }
+.res-section > h3 { margin: 0 0 8px; text-align: left; }
+.rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rules li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 12px; background: rgba(8, 20, 34, .55); border: 1px solid rgba(120, 220, 255, .18); color: #8fb3c8; font-size: 14px; line-height: 1.35; }
+.rules li b { font-family: var(--font-mono); color: #8fb3c8; }
+.rules li.met { border-color: rgba(255, 215, 106, .55); color: #ffffff; }
+.rules li.met b { color: #ffd76a; }
