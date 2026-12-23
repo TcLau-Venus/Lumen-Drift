@@ -167,6 +167,8 @@
   ];
   App.navAct = "home";
   App.achFilter = "all";
+  App.hangarTab = "skills";
+  App.skillSel = null;
 
   function syncNav() {
     const on = App.state === "menu" && !screenEl.classList.contains("hidden");
@@ -347,10 +349,9 @@
     App.navAct = "home";
     const p = App.profile;
     const stats = profileStats(p);
-    const cleared = Object.values(p.sectors).filter(v => v > 0).length;
     const ship = SHIPS[p.selectedShip];
     const loadout = p.loadout.length
-      ? p.loadout.map(id => `<span class="loadout-slot">${Art.svgChart(id, "#e6fcff", 46)}<b>${escapeHtml(chartLabel(id, "skill"))}</b></span>`).join("")
+      ? p.loadout.map(id => `<span class="loadout-slot">${Art.svgChart(id, "#e6fcff", 40)}<b>${escapeHtml(chartLabel(id, "skill"))}</b></span>`).join("")
       : `<span class="note">${tx("home.noLoadout")}</span>`;
     const dailyDone = p.daily.date === today();
     const season = p.season.key === currentWeek() ? p.season : { xp: 0, tier: 0 };
@@ -358,48 +359,54 @@
     const seasonText = season.tier >= CONTENT.seasonTiers
       ? tx("logbook.seasonDone")
       : tx("logbook.season", { tier: season.tier, max: CONTENT.seasonTiers, xp: season.xp % CONTENT.seasonXpPerTier, need: CONTENT.seasonXpPerTier });
+    const cleared = Object.values(p.sectors).filter(v => v > 0).length;
+    const stat = (icon, value, label) => `<div class="hero-stat">${Art.icon(icon, 18)}<b>${value}</b><small>${label}</small></div>`;
     showScreen(`
-      <header class="home-head">
-        ${Art.logo()}
-        <div>
-          <p class="eyebrow">${tx("home.welcome")}</p>
-          <h1 class="wordmark">${tx("app.title")}</h1>
-          <div class="record">${Art.icon("star", 18)}<span>${BUILD.demo ? tx("app.demo") : tx("menu.record", { n: cleared, total: CONTENT.sectorCount })}</span></div>
+      <section class="home-hero">
+        <div class="hero-main">
+          <p class="status-chip">${tx("home.status")} · <b>${tx("home.nominal")}</b></p>
+          <h1 class="hero-title">${tx("app.title")}</h1>
+          <p class="hero-sub">${tx("home.tagline")}</p>
+          <div class="hero-actions">
+            <button class="primary big" type="button" data-act="start">${Art.icon("bolt", 26)}<b>${tx("home.start")}</b></button>
+            <button class="ghost" type="button" data-act="map">${Art.icon("map", 18)} ${tx("home.map")}</button>
+          </div>
+          <p class="record">${Art.icon("star", 16)} <span>${BUILD.demo ? tx("app.demo") : tx("menu.record", { n: cleared, total: CONTENT.sectorCount })}</span></p>
         </div>
-      </header>
-      <div class="dash-grid">
+        <div class="hero-ship">
+          ${Art.svgShip(ship.id, ship.color, 210)}
+          <b>${escapeHtml(shipLabel(ship.id))}</b>
+          <small class="fx-text">${escapeHtml(tx(`ship.${ship.id}.desc`))}</small>
+        </div>
+        <aside class="hero-stats" aria-label="${tx("home.data")}">
+          ${stat("sector", `${stats.sectorsCleared}/${CONTENT.sectorCount}`, tx("home.cleared"))}
+          ${stat("sparkle", stats.stardustTotal.toLocaleString(), tx("home.stardust"))}
+          ${stat("star", stats.perfect, tx("home.perfect"))}
+          ${stat("abyss", p.stats.abyssBest.toLocaleString(), tx("home.abyss"))}
+        </aside>
+      </section>
+      <div class="home-cards">
         <section class="dash-card">
           <h3>${tx("home.ship")}</h3>
-          <div class="home-ship">${Art.svgShip(ship.id, ship.color, 88)}<div><b>${escapeHtml(shipLabel(ship.id))}</b><small class="fx-text">${escapeHtml(tx(`ship.${ship.id}.desc`))}</small></div></div>
+          <div class="card-art">${Art.svgShip(ship.id, ship.color, 64)}<b>${escapeHtml(shipLabel(ship.id))}</b></div>
           <button class="ghost" type="button" data-act="hangar">${tx("home.change")}</button>
         </section>
         <section class="dash-card">
           <h3>${tx("home.skills")} <small>${p.loadout.length}/${LOADOUT_SIZE}</small></h3>
           <div class="loadout-row">${loadout}</div>
-          <p class="note">${tx("home.skillsNote")}</p>
           <button class="ghost" type="button" data-act="hangar">${tx("home.change")}</button>
-        </section>
-        <section class="dash-card">
-          <h3>${tx("home.data")}</h3>
-          <dl class="data-list">
-            <div><dt>${tx("home.cleared")}</dt><dd>${stats.sectorsCleared}/${CONTENT.sectorCount}</dd></div>
-            <div><dt>${tx("home.stardust")}</dt><dd>${stats.stardustTotal.toLocaleString()}</dd></div>
-            <div><dt>${tx("home.perfect")}</dt><dd>${stats.perfect}</dd></div>
-            <div><dt>${tx("home.abyss")}</dt><dd>${p.stats.abyssBest.toLocaleString()}</dd></div>
-          </dl>
-        </section>
-        <section class="dash-card">
-          <h3>${tx("home.season")}</h3>
-          <div class="bar"><span style="width:${seasonPct}%"></span></div>
-          <p class="season-label">${seasonText}</p>
         </section>
         <section class="dash-card">
           <h3>${tx("home.daily")}</h3>
           <p class="note">${dailyDone ? tx("home.dailyDone") : tx("home.dailyTodo")}</p>
           <button class="${dailyDone ? "ghost" : "secondary"}" type="button" data-act="daily">${tx("home.calendar")}</button>
         </section>
+        <section class="dash-card">
+          <h3>${tx("home.season")}</h3>
+          <div class="bar"><span style="width:${seasonPct}%"></span></div>
+          <p class="season-label">${seasonText}</p>
+        </section>
       </div>
-      <div class="button-row home-start"><button class="primary big" type="button" data-act="start">${Art.icon("bolt", 30)}<b>${tx("home.start")}</b></button></div>
       <p class="legal">${Art.icon("lock", 13)} ${tx("menu.saved")}</p>
     `, "wide home");
   }
@@ -512,9 +519,53 @@
     `, `wide zone-${zone}`);
   }
 
-  function showHangar() {
-    App.state = "menu";
-    App.navAct = "hangar";
+  const HANGAR_GROUPS = [
+    { id: "combat", ids: ["aries", "leo", "scorpius", "sagittarius"] },
+    { id: "defence", ids: ["taurus", "cancer", "libra", "capricornus"] },
+    { id: "gather", ids: ["gemini", "virgo", "pisces", "aquarius"] },
+    { id: "special", ids: ["orion"] },
+  ];
+
+  function hangarSkillsHtml() {
+    const p = App.profile;
+    const unlocked = unlockedCharts(totalStars(p));
+    const selId = App.skillSel && CONSTELLATIONS[App.skillSel] ? App.skillSel : (p.loadout[0] || unlocked[0] || CHART_IDS[0]);
+    const lockText = c => c.bonus ? tx("guide.unlockBonus") : tx("hangar.unlockAt", { n: c.unlock });
+    const node = id => {
+      const c = CONSTELLATIONS[id];
+      const on = unlocked.includes(id);
+      const eq = p.loadout.includes(id);
+      return `<button class="skill-node ${eq ? "equipped" : ""} ${on ? "" : "locked"} ${selId === id ? "focus" : ""}" type="button" data-act="selChart" data-id="${id}" aria-pressed="${selId === id}">
+        <span class="sn-art">${on ? Art.svgChart(id, eq ? "#ffd76a" : "#75e8ff", 48) : Art.icon("lock", 22)}</span>
+        <b>${chartLabel(id, "skill")}</b>
+        <small>${on ? (eq ? tx("hangar.equipped") : chartLabel(id, "name")) : lockText(c)}</small>
+      </button>`;
+    };
+    const rows = HANGAR_GROUPS.map(g => `<div class="tree-row">
+        <div class="tree-root"><span>${tx(`hangar.g.${g.id}`)}</span></div>
+        <div class="tree-nodes">${g.ids.map(node).join("")}</div>
+      </div>`).join("");
+    const c = CONSTELLATIONS[selId];
+    const ok = unlocked.includes(selId);
+    const eq = p.loadout.includes(selId);
+    const detail = `<aside class="skill-detail">
+        <div class="sd-art">${ok ? Art.svgChart(selId, eq ? "#ffd76a" : "#75e8ff", 150) : Art.icon("lock", 56)}</div>
+        <h3>${chartLabel(selId, "skill")}</h3>
+        <p class="sd-sub">${chartLabel(selId, "name")}</p>
+        <p class="sd-desc">${chartLabel(selId, "effect")}</p>
+        <dl class="res-rows sd-rows">
+          <div><dt>${tx("hangar.slot")}</dt><dd>${p.loadout.length}/${LOADOUT_SIZE}</dd></div>
+          <div><dt>${tx("hangar.status")}</dt><dd>${eq ? tx("hangar.equipped") : ok ? tx("hangar.ready") : lockText(c)}</dd></div>
+        </dl>
+        ${ok
+          ? `<button class="${eq ? "secondary" : "primary"} sd-btn" type="button" data-act="toggleChart" data-id="${selId}">${eq ? Art.icon("check", 16) : Art.icon("bolt", 16)} ${eq ? tx("hangar.unequip") : tx("hangar.equip")}</button>`
+          : `<span class="tag">${Art.icon("lock", 14)} ${lockText(c)}</span>`}
+      </aside>`;
+    return `<p class="note">${tx("hangar.treeNote")}</p>
+      <div class="skill-stage">${detail}<div class="skill-tree">${rows}</div></div>`;
+  }
+
+  function hangarShipsHtml() {
     const p = App.profile;
     const ships = Object.values(SHIPS).map(s => {
       const owned = Boolean(p.ships[s.id]);
@@ -525,50 +576,52 @@
       return `<div class="ship-card ${selected ? "selected" : ""} ${owned ? "" : "locked"}">
         ${Art.svgShip(s.id, s.color, 84)}<strong>${shipLabel(s.id)}</strong><small class="fx-text">${tx(`ship.${s.id}.desc`)}</small>${shipStatsHtml(s.id, p.hangar)}${action}</div>`;
     }).join("");
-    const trails = Object.values(TRAILS).map(t => {
-      const owned = Boolean(p.trails[t.id]);
-      const selected = p.selectedTrail === t.id;
-      const action = owned
-        ? `<button class="secondary" type="button" data-act="pickTrail" data-id="${t.id}" ${selected ? "disabled" : ""}>${selected ? Art.icon("check", 14) : tx("hangar.use")}</button>`
-        : `<button class="secondary" type="button" data-act="buyTrail" data-id="${t.id}">${Art.icon("sparkle", 14)} ${t.cost}</button>`;
-      return `<div class="trail-card ${selected ? "selected" : ""}">
-        <span class="orb" style="--c:${t.color}"></span><strong>${trailLabel(t.id)}</strong>${action}</div>`;
-    }).join("");
+    return `<p class="note">${tx("hangar.statsNote")}</p><div class="ship-grid">${ships}</div>`;
+  }
+
+  function hangarShopHtml() {
+    const p = App.profile;
     const upgrades = Object.keys(HANGAR).map(key => {
       const u = HANGAR[key];
       const level = p.hangar[key] || 0;
       const segs = Array.from({ length: u.max }, (_, i) => `<i class="${i < level ? "on" : ""}"></i>`).join("");
       const action = level >= u.max
         ? `<span class="tag on">${Art.icon("check", 14)}</span>`
-        : `<button class="secondary" type="button" data-act="buyUpg" data-id="${key}">${Art.icon("sparkle", 14)} ${upgradeCost(level)}</button>`;
-      return `<div class="row"><span class="row-ico">${Art.icon(UPGRADE_ICON[key], 22)}</span><div class="info"><strong>${upgLabel(key, "name")}</strong><small>${upgLabel(key, "desc")}</small></div><div class="segs">${segs}</div>${action}</div>`;
+        : `<button class="primary price" type="button" data-act="buyUpg" data-id="${key}">${Art.icon("sparkle", 14)} ${upgradeCost(level)}</button>`;
+      return `<div class="shop-tile"><span class="shop-ico">${Art.icon(UPGRADE_ICON[key], 40)}</span><strong>${upgLabel(key, "name")}</strong><small>${upgLabel(key, "desc")}</small><div class="segs">${segs}</div>${action}</div>`;
     }).join("");
-    const unlocked = unlockedCharts(totalStars(p));
-    const charts = CHART_IDS.map(id => {
-      const c = CONSTELLATIONS[id];
-      const ok = unlocked.includes(id);
-      const equipped = p.loadout.includes(id);
-      const action = ok
-        ? `<button class="${equipped ? "primary" : "secondary"}" type="button" data-act="toggleChart" data-id="${id}">${equipped ? Art.icon("check", 14) : "+"}</button>`
-        : `<span class="tag">${Art.icon("lock", 14)} ${c.unlock}</span>`;
-      return `<div class="ship-card ${equipped ? "selected" : ""} ${ok ? "" : "locked"}">
-        ${Art.svgChart(id, equipped ? "#ffd76a" : "#75e8ff", 84)}<strong>${chartLabel(id, "name")} · ${chartLabel(id, "skill")}</strong><small class="fx-text">${chartLabel(id, "effect")}</small>${action}</div>`;
+    const trails = Object.values(TRAILS).map(t => {
+      const owned = Boolean(p.trails[t.id]);
+      const selected = p.selectedTrail === t.id;
+      const action = owned
+        ? `<button class="secondary price" type="button" data-act="pickTrail" data-id="${t.id}" ${selected ? "disabled" : ""}>${selected ? Art.icon("check", 14) : tx("hangar.use")}</button>`
+        : `<button class="primary price" type="button" data-act="buyTrail" data-id="${t.id}">${Art.icon("sparkle", 14)} ${t.cost}</button>`;
+      return `<div class="shop-tile ${selected ? "selected" : ""}"><span class="shop-ico"><span class="orb" style="--c:${t.color}"></span></span><strong>${trailLabel(t.id)}</strong><small>${tx("hangar.trailNote")}</small>${action}</div>`;
     }).join("");
+    return `<p class="note">${tx("hangar.shopNote")}</p>
+      <h3>${tx("hangar.upgrades")}</h3><div class="shop-grid">${upgrades}</div>
+      <h3>${tx("hangar.trails")}</h3><div class="shop-grid">${trails}</div>`;
+  }
+
+  function showHangar() {
+    App.state = "menu";
+    App.navAct = "hangar";
+    const p = App.profile;
+    const tab = App.hangarTab || "skills";
+    const tabs = [["skills", tx("hangar.starCharts")], ["ships", tx("hangar.ships")], ["shop", tx("hangar.shop")]]
+      .map(([id, text]) => `<button class="${tab === id ? "primary" : "secondary"}" type="button" data-act="hangarTab" data-id="${id}" ${tab === id ? "aria-pressed=\"true\"" : ""}>${text}</button>`).join("");
+    const body = tab === "ships" ? hangarShipsHtml() : tab === "shop" ? hangarShopHtml() : hangarSkillsHtml();
     showScreen(`
-      <p class="eyebrow">${Art.icon("sparkle", 14)} ${p.stardust.toLocaleString()}</p>
-      <h2>${tx("hangar.title")}</h2>
-      <h3>${tx("hangar.starCharts")} · ${p.loadout.length}/${LOADOUT_SIZE}</h3>
-      <p class="note">${tx("hangar.chartNote")}</p>
-      <div class="ship-grid">${charts}</div>
-      <h3>${tx("hangar.ships")}</h3>
-      <p class="note">${tx("hangar.statsNote")}</p>
-      <div class="ship-grid">${ships}</div>
-      <h3>${tx("hangar.trails")}</h3>
-      <p class="note">${tx("hangar.trailNote")}</p>
-      <div class="trail-grid">${trails}</div>
-      <h3>${tx("hangar.upgrades")}</h3><div class="list">${upgrades}</div>
+      <header class="hangar-head">
+        <div>
+          <p class="eyebrow">${tx("hangar.title")}</p>
+          <p class="hangar-cur"><span>${Art.icon("sparkle", 16)} ${p.stardust.toLocaleString()}</span><small>${tx("results.stardust")}</small></p>
+        </div>
+        <div class="lb-tabs">${tabs}</div>
+      </header>
+      ${body}
       <div class="button-row"><button class="ghost" type="button" data-act="title">${Art.icon("map", 16)} ${tx("ui.back")}</button></div>
-    `, "wide");
+    `, "wide hangar");
   }
 
   function showLogbook() {
@@ -918,6 +971,14 @@
     achFilter(d) {
       App.achFilter = d.id;
       showLogbook();
+    },
+    hangarTab(d) {
+      App.hangarTab = d.id;
+      showHangar();
+    },
+    selChart(d) {
+      App.skillSel = d.id;
+      showHangar();
     },
     resume: () => resume(),
     restart: () => {

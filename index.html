@@ -15,13 +15,13 @@
     <canvas id="game" data-i18n-aria="hud.playField"></canvas>
 
     <section id="hud" class="hud hidden" aria-label="Run status" data-i18n-aria="hud.runStatus">
-      <div><span data-icon="hull" class="ic" data-i18n-aria="hud.hull"></span><strong id="hullText">100%</strong></div>
       <div><span data-icon="star" class="ic"></span><strong id="scoreText">0</strong></div>
       <div><span data-icon="clock" class="ic"></span><strong id="objText">--</strong></div>
       <button id="pauseBtn" class="icon-button" type="button" aria-label="Pause" data-i18n-aria="hud.pause" data-icon="pause"></button>
     </section>
 
     <section id="runInfo" class="run-info hidden" aria-label="Run details" data-i18n-aria="hud.runDetails">
+      <div class="vital hull-vital"><span data-icon="hull" class="ic" data-i18n-aria="hud.hull"></span><strong id="hullText">100%</strong></div>
       <div class="stage-line"><span id="modeText" data-i18n="hud.sector">Sector</span><strong id="levelText">Lv.1</strong></div>
       <div class="goal-bar" aria-hidden="true"><span id="goalFill"></span></div>
       <div class="meter" aria-hidden="true"><span id="xpBar"></span></div>
